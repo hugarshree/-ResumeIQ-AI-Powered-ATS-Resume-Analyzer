@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ResumeIQ — ATS Resume Analyzer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <!-- Background grid -->
+  <div class="bg-grid"></div>
+  <div class="bg-blob blob-1"></div>
+  <div class="bg-blob blob-2"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="logo">
+      <span class="logo-icon">◈</span>
+      <span class="logo-text">ResumeIQ</span>
+    </div>
+    <nav class="nav-pills">
+      <span class="pill active">Analyzer</span>
+      <span class="pill">How it works</span>
+      <span class="pill">Pricing</span>
+    </nav>
+    <div class="header-cta">
+      <span class="badge-live"><span class="dot"></span>AI Powered</span>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-eyebrow">ATS Score · Skills Gap · Smart Suggestions</div>
+    <h1 class="hero-title">
+      Land your dream job<br/>
+      <span class="accent">before</span> they reject you.
+    </h1>
+    <p class="hero-sub">Paste your resume below. Our AI analyzes it against ATS systems, detects missing skills, and gives you a precise roadmap to get shortlisted.</p>
+  </section>
+
+  <!-- Main App -->
+  <main class="app-container">
+
+    <!-- Input Panel -->
+    <section class="panel input-panel">
+      <div class="panel-header">
+        <span class="panel-label">YOUR RESUME</span>
+        <span class="char-count" id="charCount">0 characters</span>
+      </div>
+      <textarea
+        id="resumeInput"
+        class="resume-textarea"
+        placeholder="Paste your full resume here — include your summary, experience, skills, education...
+
+Example:
+John Doe | john@email.com | github.com/johndoe
+
+SUMMARY
+Full-stack developer with 4 years of experience building scalable web applications using Python, Flask, and JavaScript...
+
+SKILLS
+Python, JavaScript, SQL, Docker, AWS, Git, HTML, CSS
+
+EXPERIENCE
+Software Engineer — Acme Corp (2021–Present)
+• Built REST APIs with Flask serving 50k daily users
+• Deployed containerized services using Docker and AWS ECS..."
+      ></textarea>
+      <div class="input-footer">
+        <div class="skills-chips">
+          <span class="chips-label">Checking for:</span>
+          <span class="chip">Python</span><span class="chip">Java</span>
+          <span class="chip">SQL</span><span class="chip">HTML</span>
+          <span class="chip">CSS</span><span class="chip">JavaScript</span>
+          <span class="chip">Flask</span><span class="chip">Docker</span>
+          <span class="chip">AWS</span><span class="chip">Git</span>
+        </div>
+        <button class="analyze-btn" id="analyzeBtn" onclick="analyzeResume()">
+          <span class="btn-text">Analyze Resume</span>
+          <span class="btn-icon">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Results Panel (hidden until analysis) -->
+    <section class="results-panel" id="resultsPanel">
+
+      <!-- Loading State -->
+      <div class="loading-state" id="loadingState">
+        <div class="loading-orb"></div>
+        <p class="loading-text">Analyzing your resume<span class="dots"></span></p>
+        <p class="loading-sub">Checking ATS compatibility & skills gap</p>
+      </div>
+
+      <!-- Results Content -->
+      <div class="results-content" id="resultsContent" style="display:none">
+
+        <!-- Score Row -->
+        <div class="score-row">
+          <div class="score-card">
+            <div class="score-ring-wrap">
+              <svg class="score-ring" viewBox="0 0 120 120">
+                <circle class="ring-track" cx="60" cy="60" r="50"/>
+                <circle class="ring-fill" id="scoreRing" cx="60" cy="60" r="50"
+                  stroke-dasharray="314"
+                  stroke-dashoffset="314"/>
+              </svg>
+              <div class="score-center">
+                <span class="score-number" id="scoreNumber">--</span>
+                <span class="score-label">ATS Score</span>
+              </div>
+            </div>
+            <p class="score-verdict" id="scoreVerdict"></p>
+          </div>
+
+          <div class="summary-card">
+            <div class="card-title">AI Summary</div>
+            <p class="summary-text" id="summaryText"></p>
+          </div>
+        </div>
+
+        <!-- Skills Row -->
+        <div class="skills-row">
+          <div class="skills-card found">
+            <div class="skills-card-header">
+              <span class="skill-icon">✓</span>
+              <span class="card-title">Skills Detected</span>
+              <span class="skills-count" id="foundCount">0</span>
+            </div>
+            <div class="skills-tags" id="foundSkills"></div>
+          </div>
+
+          <div class="skills-card missing">
+            <div class="skills-card-header">
+              <span class="skill-icon">✗</span>
+              <span class="card-title">Missing Skills</span>
+              <span class="skills-count" id="missingCount">0</span>
+            </div>
+            <div class="skills-tags" id="missingSkills"></div>
+            <p class="missing-note">Add these to boost your ATS score significantly.</p>
+          </div>
+        </div>
+
+        <!-- Suggestions -->
+        <div class="suggestions-card">
+          <div class="card-title">
+            <span class="suggestions-icon">⚡</span>
+            Improvement Roadmap
+          </div>
+          <ol class="suggestions-list" id="suggestionsList"></ol>
+        </div>
+
+        <!-- Re-analyze -->
+        <button class="reanalyze-btn" onclick="resetAnalysis()">
+          ← Analyze Another Resume
+        </button>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <span>ResumeIQ © 2026 — Built with Flask + Claude AI</span>
+  </footer>
+
+  <script>
+    const textarea = document.getElementById('resumeInput');
+    const charCount = document.getElementById('charCount');
+
+    textarea.addEventListener('input', () => {
+      const len = textarea.value.length;
+      charCount.textContent = `${len.toLocaleString()} character${len !== 1 ? 's' : ''}`;
+    });
+
+    async function analyzeResume() {
+      const resume = textarea.value.trim();
+      if (!resume) {
+        textarea.classList.add('shake');
+        setTimeout(() => textarea.classList.remove('shake'), 500);
+        textarea.placeholder = '⚠ Please paste your resume text first...';
+        return;
+      }
+
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.querySelector('.btn-text').textContent = 'Analyzing...';
+
+      document.getElementById('resultsPanel').style.display = 'block';
+      document.getElementById('loadingState').style.display = 'flex';
+      document.getElementById('resultsContent').style.display = 'none';
+
+      document.getElementById('resultsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      try {
+        const response = await fetch('/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ resume })
+        });
+
+        const data = await response.json();
+        if (data.error) throw new Error(data.error);
+        renderResults(data);
+      } catch (err) {
+        alert('Analysis failed: ' + err.message);
+        document.getElementById('loadingState').style.display = 'none';
+      } finally {
+        btn.disabled = false;
+        btn.querySelector('.btn-text').textContent = 'Analyze Resume';
+      }
+    }
+
+    function renderResults(data) {
+      const score = Math.max(0, Math.min(100, data.ats_score || 0));
+
+      // Score ring
+      const circumference = 314;
+      const offset = circumference - (score / 100) * circumference;
+      const ring = document.getElementById('scoreRing');
+      ring.style.strokeDashoffset = circumference;
+      setTimeout(() => { ring.style.strokeDashoffset = offset; }, 100);
+
+      // Score color
+      const color = score >= 70 ? '#00e5a0' : score >= 45 ? '#f5a623' : '#ff4d6d';
+      ring.style.stroke = color;
+
+      // Score number animation
+      const numEl = document.getElementById('scoreNumber');
+      let current = 0;
+      const step = () => {
+        current = Math.min(current + 2, score);
+        numEl.textContent = current;
+        if (current < score) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+
+      // Verdict
+      const verdict = score >= 70 ? '🟢 Strong ATS Match' : score >= 45 ? '🟡 Needs Improvement' : '🔴 Low Match — Revise';
+      document.getElementById('scoreVerdict').textContent = verdict;
+
+      // Summary
+      document.getElementById('summaryText').textContent = data.summary || '';
+
+      // Found skills
+      const foundEl = document.getElementById('foundSkills');
+      foundEl.innerHTML = '';
+      (data.found_skills || []).forEach(s => {
+        const tag = document.createElement('span');
+        tag.className = 'skill-tag found-tag';
+        tag.textContent = s;
+        foundEl.appendChild(tag);
+      });
+      document.getElementById('foundCount').textContent = (data.found_skills || []).length;
+
+      // Missing skills
+      const missingEl = document.getElementById('missingSkills');
+      missingEl.innerHTML = '';
+      (data.missing_skills || []).forEach(s => {
+        const tag = document.createElement('span');
+        tag.className = 'skill-tag missing-tag';
+        tag.textContent = s;
+        missingEl.appendChild(tag);
+      });
+      document.getElementById('missingCount').textContent = (data.missing_skills || []).length;
+
+      // Suggestions
+      const sugList = document.getElementById('suggestionsList');
+      sugList.innerHTML = '';
+      (data.suggestions || []).forEach((s, i) => {
+        const li = document.createElement('li');
+        li.className = 'suggestion-item';
+        li.style.animationDelay = `${i * 0.08}s`;
+        li.innerHTML = `<span class="sug-num">${String(i + 1).padStart(2, '0')}</span><span>${s}</span>`;
+        sugList.appendChild(li);
+      });
+
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('resultsContent').style.display = 'block';
+    }
+
+    function resetAnalysis() {
+      document.getElementById('resultsPanel').style.display = 'none';
+      textarea.value = '';
+      charCount.textContent = '0 characters';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>
